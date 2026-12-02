@@ -10,12 +10,12 @@ CHOICES = {}
 Map = {
   GetGridSize = function() return W, H end,
   IsWrapX = function() return true end,
-  -- The game's Map.Rand (CvRandom::get as LEKMOD builds it): a 32-bit product, kept to 16 bits, so a range above
-  -- 65536 never comes back above 65535.
+  -- The game's Map.Rand (CvRandom::get as the game runs it): the range is kept to 16 bits, so Map.Rand(65536) asks
+  -- for a range of 0 and always gives 0. The two game maps of 2026-11-27 carved as this does, not as a 32-bit range.
   Rand = function(n)
     RAND_STATE = (214013 * RAND_STATE + 2531011) % 4294967296
     local hi = math.floor(RAND_STATE / 65536) % 65536
-    return math.floor(((hi * n) % 4294967296) / 65536) % 65536
+    return math.floor(hi * (n % 65536) / 65536)
   end,
   GetCustomOption = function(i) return CHOICES[i] end,
   GetFractalFlags = function() return 1 end,
@@ -50,7 +50,7 @@ dofile(BLOCK)
 
 -- The setup screen's view of the options.
 local info = GetMapScriptInfo()
-assert(info.Name == "Mundi Fusion")
+assert(info.Name == "Lekmap Mundi Fusion")
 for k = LEKMAP_OPTIONS + 1, #info.CustomOptions do
   local o = info.CustomOptions[k]
   CHOICES[k] = o.DefaultValue
@@ -69,6 +69,18 @@ end end
 table.sort(vals, function(a, b) return a.v > b.v end)
 for k, e in ipairs(vals) do plotTypes[e.i] = (k <= math.floor(W * H * 0.33)) and PlotTypes.PLOT_LAND or PlotTypes.PLOT_OCEAN end
 PA_PullApart(plotTypes)
+-- No landmass holds a civ alone (operator, 2026-12-02: "this map should be rerolled because we cannot have a single
+-- isolated civ like that"): civs are shared over the landmasses as the game's continental method does (largest
+-- quotient of land per civ first), and the rifts are made again while some landmass would get exactly one.
+do
+  local function same(a, b) for k = 1, math.max(#a, #b) do if a[k] ~= b[k] then return false end end return true end
+  assert(same(PA_CivShares({ 280, 232, 100, 58, 45 }, 6), { 3, 2, 1, 0, 0 }), "his map of 2026-12-02 13:03: one civ alone on 100 tiles")
+  assert(same(PA_CivShares({ 400, 300 }, 6), { 4, 2 }), "two big lands share six civs by their land")
+  assert(same(PA_CivShares({ 500, 100 }, 6), { 5, 1 }), "a small land beside a big one gets one civ")
+  assert(PA_LoneLandmasses({ 280, 232, 100, 58, 45 }, 6) == 1 and PA_LoneLandmasses({ 400, 300 }, 6) == 0 and PA_LoneLandmasses({ 500, 100 }, 6) == 1, "lone landmasses counted")
+  assert(PA_LoneLandmasses(PA_LandmassSizes(plotTypes, W, H, true), PA_CivCount()) == 0 or PA_REMADE_LONE,
+    "the rifts leave no landmass with one civ alone, or the log says they could not")
+end
 -- After the specks pass, no landmass under 4 tiles is left out of a city's reach of a big landmass.
 PA_Magnetize(plotTypes, W, H, true)
 do
@@ -186,6 +198,189 @@ local px = (pick - 1) % W
 local py = (pick - 1 - px) / W
 assert(PA_HexDistance(px, py, 20, 20) >= 5 and PA_Land3(pick) == 36, "fallback moved off the other civ to full land, got " .. px .. "," .. py)
 print("start rules: ok")
+
+-- Start spread (operator, 2026-12-02: "everyone has basically 2 walkable neighbors, whether its land or these bridges";
+-- "doesnt have to be next door, use the map uniformly. but still dont want to see one civ being surrounded and isolated
+-- just by city states on a chunk of land"; "2 or more... depends on game size"). Fair: every civ's nearest civ by walk
+-- is at least 0.7 of the spacing (the median of each civ's mean walk to its K nearest), its K-th nearest at most 1.4 of
+-- it, and no two starts nearer than the gap.
+do
+  assert(PA_SpreadNeighbours(3) == 2 and PA_SpreadNeighbours(6) == 2 and PA_SpreadNeighbours(7) == 2, "two neighbours each up to 7 civs")
+  assert(PA_SpreadNeighbours(8) == 3 and PA_SpreadNeighbours(12) == 3, "three from 8 civs")
+  local function xy(i) local x = (i - 1) % W return x, (i - 1 - x) / W end
+  local function at(x, y, land) assert(land(y * W + x + 1), "stand-in start on land at " .. x .. "," .. y) return y * W + x + 1 end
+  local function all(land) local t = {} for i = 1, W * H do if land(i) then t[#t + 1] = i end end return t end
+  local function fair(starts, land, gap, why)
+    local keys = {}
+    for k in pairs(starts) do keys[#keys + 1] = k end
+    local N = #keys
+    local K = PA_SpreadNeighbours(N)
+    local walks, means = {}, {}
+    for _, a in ipairs(keys) do
+      local d = PA_WalkFrom(starts[a], W, H, true, land)
+      local w = {}
+      for _, b in ipairs(keys) do if b ~= a then w[#w + 1] = d[starts[b]] or 999 end end
+      table.sort(w)
+      walks[a] = w
+      local m = 0
+      for k = 1, K do m = m + w[k] end
+      means[#means + 1] = m / K
+    end
+    table.sort(means)
+    local T = means[math.floor((N + 1) / 2)]
+    for _, a in ipairs(keys) do
+      assert(walks[a][1] >= 0.7 * T, why .. ": civ " .. a .. " is jammed against another, nearest " .. walks[a][1] .. " of spacing " .. T)
+      assert(walks[a][K] <= 1.4 * T, why .. ": civ " .. a .. " is stranded, its " .. K .. "th nearest " .. walks[a][K] .. " of spacing " .. T)
+      for _, b in ipairs(keys) do
+        if b ~= a then
+          local x1, y1 = xy(starts[a]); local x2, y2 = xy(starts[b])
+          assert(PA_HexDistance(x1, y1, x2, y2) >= gap, why .. ": no two starts nearer than the gap")
+        end
+      end
+    end
+  end
+  local function spread(land, starts, cands, gap)
+    local c = {}
+    for k in pairs(starts) do c[k] = cands or all(land) end
+    return PA_SpreadCore(W, H, true, land, starts, c, gap, all(land))
+  end
+
+  -- A band of land 9 to 15 tiles round a middle sea; six civs bunched in two triangles on opposite sides.
+  local CX, CY = 32, 29
+  local function band(i)
+    local x, y = xy(i)
+    local dx, dy = x + (y % 2) * 0.5 - CX, (y - CY) * 0.866
+    local r = math.sqrt(dx * dx + dy * dy)
+    return r >= 9 and r <= 15
+  end
+  local function onBand(angle)
+    local y = math.floor(CY + 12 * math.sin(math.rad(angle)) / 0.866 + 0.5)
+    local x = math.floor(CX + 12 * math.cos(math.rad(angle)) - (y % 2) * 0.5 + 0.5)
+    return at(x, y, band)
+  end
+  local function bunched() local s = {} for r, a in ipairs({ 0, 22, 44, 180, 202, 224 }) do s[r] = onBand(a) end return s end
+  local res = spread(band, bunched(), nil, 6)
+  assert(res and res.moved >= 2, "bunched starts move, got " .. tostring(res and res.moved))
+  fair(res.starts, band, 6, "a band round a sea")
+  assert(PA_SpreadCover(W, H, true, band, all(band), res.starts) < PA_SpreadCover(W, H, true, band, all(band), bunched()), "the band is covered more evenly")
+  assert(spread(band, res.starts, nil, 6).moved == 0, "a fair spread stays as it is")
+  local twice = spread(band, bunched(), nil, 6)
+  for r = 1, 6 do assert(twice.starts[r] == res.starts[r], "the same map gives the same starts") end
+  local onlyOwn = {}
+  for r = 1, 6 do onlyOwn[r] = { bunched()[r] } end
+  assert(PA_SpreadCore(W, H, true, band, bunched(), onlyOwn, 6, all(band)).moved == 0, "a start moves only to a spot it may take")
+  assert(spread(band, { onBand(0), onBand(180) }, nil, 6) == nil, "two civs need no spread")
+
+  -- Two lands joined by a ford three tiles wide, as the rifts leave them; six civs bunched in pairs on the west land.
+  local function twoLands(i)
+    local x, y = xy(i)
+    if y < 8 or y > 50 then return false end
+    return (x >= 6 and x <= 26) or (x >= 38 and x <= 58) or (y >= 28 and y <= 30 and x > 26 and x < 38)
+  end
+  local pairs6 = { at(8, 12, twoLands), at(10, 12, twoLands), at(8, 30, twoLands), at(10, 31, twoLands), at(8, 46, twoLands), at(10, 46, twoLands) }
+  res = spread(twoLands, pairs6, nil, 6)
+  fair(res.starts, twoLands, 6, "two lands and a ford")
+  local east = 0
+  for _, i in pairs(res.starts) do if xy(i) >= 38 then east = east + 1 end end
+  assert(east >= 2, "the east land is used, got " .. east .. " civs on it")
+
+  -- No civ alone on its own landmass (operator, 2026-12-02: "we cannot have a single isolated civ like that"): a ford
+  -- joins a smaller east land, where one civ starts by itself; landmass() tells the lands apart without the ford.
+  local function landmass(i) local x = xy(i) return (x >= 38) and 2 or 1 end
+  local function landOnly(i) local x, y = xy(i) return twoLands(i) and not (y >= 28 and y <= 30 and x > 26 and x < 38) end
+  local alone = { at(46, 30, twoLands), at(8, 12, twoLands), at(22, 12, twoLands), at(8, 46, twoLands), at(22, 46, twoLands), at(15, 29, twoLands) }
+  local c6 = {}
+  for k = 1, 6 do c6[k] = all(landOnly) end
+  res = PA_SpreadCore(W, H, true, twoLands, alone, c6, 6, all(twoLands), landmass)
+  local on = { 0, 0 }
+  for _, i in pairs(res.starts) do on[landmass(i)] = on[landmass(i)] + 1 end
+  assert(on[1] ~= 1 and on[2] ~= 1, "no civ alone on its own land, got " .. on[1] .. " west and " .. on[2] .. " east")
+  fair(res.starts, twoLands, 6, "a civ alone across a ford")
+  assert(landOnly(res.starts[1]), "starts stay on land")
+
+  -- A main land with a chunk at the end of a long thin arm; one civ starts alone out on the chunk.
+  local function chunk(i)
+    local x, y = xy(i)
+    return (x >= 6 and x <= 34 and y >= 8 and y <= 50) or (y >= 28 and y <= 29 and x > 34 and x < 50) or (x >= 50 and x <= 58 and y >= 22 and y <= 36)
+  end
+  local lone = { at(54, 29, chunk), at(10, 12, chunk), at(28, 12, chunk), at(10, 46, chunk), at(28, 46, chunk), at(18, 30, chunk) }
+  res = spread(chunk, lone, nil, 6)
+  fair(res.starts, chunk, 6, "a chunk at the end of an arm")
+
+  -- In the game: after Lekmap picks the starts, the spread moves them among spots Lekmap scores at 85% or more of its
+  -- own pick, on the same kind of coast, then marks the start spacing again for the city-states and resources.
+  local savedGetPlot = Map.GetPlot
+  Map.GetPlot = function(x, y)
+    local land = band(y * W + x + 1)
+    return { GetPlotType = function() return land and PlotTypes.PLOT_LAND or PlotTypes.PLOT_OCEAN end,
+      IsCoastalLand = function() return false end, GetArea = function() return land and 1 or -1 end }
+  end
+  local marks, layer = {}, {}
+  for i = 1, W * H do layer[i] = 7 end
+  local spots = bunched()
+  AssignStartingPlots.ChooseLocations = function(self)
+    self.startingPlots = {}
+    for r, i in ipairs(spots) do self.startingPlots[r] = { (i - 1) % W, math.floor((i - 1) / W), 10 } end
+  end
+  dofile(BLOCK)
+  PA_SPREAD, PA_CONNECT, PA_START_GAP, PA_LAND3, PA_FORD = true, false, 6, {}, {}
+  local asp = { regionTypes = { 1, 1, 1, 1, 1, 1 },
+    distanceData = { unpack(layer) }, playerCollisionData = { unpack(layer) }, cityStateData = { unpack(layer) },
+    -- as Lekmap's own: a spot the start spacing marks scores lower and fails its minimums
+    EvaluateCandidatePlot = function(self, i) return (i % 7 == 0) and 5 or 10, self.distanceData[i] == 0 end,
+    PlaceImpactAndRipples = function(self, x, y) marks[#marks + 1] = y * W + x + 1 end }
+  local said = {}
+  print = function(s) said[#said + 1] = s end
+  AssignStartingPlots.ChooseLocations(asp)
+  print = realPrint
+  assert(#marks == 6, "each start marked once after the spread, got " .. #marks)
+  local final = {}
+  for r = 1, 6 do
+    local sp = asp.startingPlots[r]
+    local i = sp[2] * W + sp[1] + 1
+    assert(marks[r] == i and i % 7 ~= 0 and sp[3] == 10, "start " .. r .. " is where it was marked, on a spot scored 85%+ of Lekmap's")
+    final[r] = i
+  end
+  assert(asp.distanceData[1] == 0 and asp.playerCollisionData[1] == false and asp.cityStateData[1] == 0, "the old spacing marks are cleared")
+  assert(said[#said]:find("start spread:", 1, true), "the spread is written to Lua.log")
+  fair(final, band, 6, "in the game")
+  PA_SPREAD = false
+  Map.GetPlot = savedGetPlot
+end
+print("start spread: ok")
+
+-- Holes in the shallows (operator, 2026-12-02: "theres gaps"): open water with four shallows beside it, or hemmed in by
+-- shallows and land (at least two shallows, five of its six neighbours shallows or land), becomes shallows too.
+do
+  local kind = {}
+  local function set(x, y, k) kind[y * W + x + 1] = k end
+  local function k(i) return kind[i] or "deep" end
+  local function holes() return PA_ShallowHoles(W, H, true, function(i) return k(i) ~= "land" end, function(i) return k(i) == "shallows" end, function(i) return k(i) == "land" end) end
+  local function has(list, x, y) for _, i in ipairs(list) do if i == y * W + x + 1 then return true end end return false end
+  local function around(x, y)
+    local o, t = y % 2, {}
+    for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { o - 1, -1 }, { o, -1 }, { o - 1, 1 }, { o, 1 } }) do t[#t + 1] = (y + d[2]) * W + (x + d[1]) % W + 1 end
+    return t
+  end
+  -- a hole: (20,20) with all six neighbours shallows
+  for _, n in ipairs(around(20, 20)) do kind[n] = "shallows" end
+  -- the field's edge: (40,20) with three shallows neighbours and three deep
+  local nb = around(40, 20)
+  for j = 1, 3 do kind[nb[j]] = "shallows" end
+  -- a bay of land and shallows: (10,40) with two shallows and three land neighbours
+  local nb2 = around(10, 40)
+  kind[nb2[1]], kind[nb2[2]], kind[nb2[3]], kind[nb2[4]], kind[nb2[5]] = "shallows", "shallows", "land", "land", "land"
+  -- a notch: (30,40) with four shallows neighbours and two deep
+  local nb3 = around(30, 40)
+  for j = 1, 4 do kind[nb3[j]] = "shallows" end
+  local got = holes()
+  assert(has(got, 20, 20), "a hole in the shallows is filled")
+  assert(not has(got, 40, 20), "the field's edge stays deep")
+  assert(has(got, 10, 40), "a gap between shallows and the shore is filled")
+  assert(has(got, 30, 40), "a notch with four shallows beside it is filled")
+  assert(#got == 3, "nothing else is filled, got " .. #got)
+end
+print("shallow holes: ok")
 
 -- Necks of land: a landmass big enough for a civ is joined to the biggest one; a small island is not.
 local OCEAN_T, LAND_T = PlotTypes.PLOT_OCEAN, PlotTypes.PLOT_LAND
@@ -525,14 +720,17 @@ print("deep sea: ok")
 
 -- Defaults: canal spots on, continents as the rifts fall, deep sea on; the operator's style of 2026-11-23 (four wide
 -- rifts on a bigger, lower-sea map, middle-sea islands of medium size); his pick of 2026-11-27: strength 85, spread 50%,
--- raggedness 6, three shallow fords for each continent, shut-in seas opened to the ocean.
+-- raggedness 6, three shallow fords for each continent, shut-in seas opened to the ocean; and of 2026-12-02: four rifts
+-- at strength 60 with a 100% spread, 10.5 tiles wide, no raggedness, waviness 10 tiles, eight large middle-sea islands,
+-- four outer islands, at least two continents.
 do
   local info = GetMapScriptInfo()
-  local want = { ["Connect all continents"] = "On, with a canal spot on each bridge", ["Continents"] = "As the rifts fall", ["Deep sea"] = "On",
-    ["Rifts"] = "4", ["Rift Strength"] = "85", ["Rift Strength Spread"] = "50%", ["Rift Width"] = "6.5 tiles", ["Rift Raggedness"] = "6 tiles",
-    ["Middle-Sea Island Size"] = "Medium (4-7 tiles)", ["TXT_KEY_MAP_OPTION_SEA_LEVEL"] = "TXT_KEY_MAP_OPTION_LOW",
+  local want = { ["Connect all continents"] = "On, with a canal spot on each bridge", ["Continents"] = "At least two", ["Deep sea"] = "On",
+    ["Rifts"] = "4", ["Rift Strength"] = "60", ["Rift Waviness"] = "10 tiles", ["Rift Strength Spread"] = "100%", ["Rift Width"] = "10.5 tiles", ["Rift Raggedness"] = "0 tiles",
+    ["Middle-Sea Islands"] = "8", ["Middle-Sea Island Size"] = "Large (5-10 tiles)", ["Outer Islands"] = "4", ["TXT_KEY_MAP_OPTION_SEA_LEVEL"] = "TXT_KEY_MAP_OPTION_LOW",
     ["Land Size X"] = "Default +10 tiles", ["Land Size Y"] = "Default +10 tiles",
-    ["Crossings"] = "Shallow fords", ["Crossings per Continent"] = "3", ["Rift Water"] = "Deep in the middle", ["Inland Seas"] = "Opened to the ocean" }
+    ["Crossings"] = "Shallow fords", ["Crossings per Continent"] = "3", ["Rift Water"] = "Deep in the middle", ["Inland Seas"] = "Opened to the ocean",
+    ["Start Spread"] = "Even, two or more neighbours each" }
   for _, o in ipairs(info.CustomOptions) do
     if want[o.Name] then assert(o.Values[o.DefaultValue] == want[o.Name], o.Name .. " defaults to " .. tostring(o.Values[o.DefaultValue])); want[o.Name] = nil end
   end

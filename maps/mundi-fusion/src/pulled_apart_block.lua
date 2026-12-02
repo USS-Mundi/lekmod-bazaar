@@ -32,32 +32,35 @@ end
 -- from the generator (2026-11-23): four wide rifts, middle-sea islands of medium size; since 2026-11-26 the continents
 -- as the rifts fall; since 2026-11-27 his pick from the generator: rifts at strength 85 with a 50% spread and 6 tiles
 -- of raggedness, so necks of high ground survive, three shallow fords for each continent, and any sea the land shuts
--- in opened to the ocean.
+-- in opened to the ocean; since 2026-12-01 three rifts at strength 65 with 10 tiles of waviness; since 2026-12-02 his pick
+-- from the generator: four rifts at strength 60 with a 100% spread, 10.5 tiles wide, no raggedness, 10 tiles of waviness,
+-- eight large middle-sea islands, four outer islands, and at least two continents.
 PA_OPTIONS = {
 	{ key = "on",        name = "Pull Apart",                values = {1, 2}, labels = {"On", "Off (plain Lekmap Pangaea, made once)"}, default = 1 },
 	{ key = "rifts",     name = "Rifts",                     values = {1, 2, 3, 4}, default = 4 },
 	{ key = "spread",    name = "Rift Angle Spread",         values = {0, 30, 60, 90, 120, 150, 180}, suffix = " degrees", default = 180 },
-	{ key = "strength",  name = "Rift Strength",             values = {40, 50, 60, 70, 80, 85, 89, 95, 100}, default = 85 },
-	{ key = "vary",      name = "Rift Strength Spread",      values = {0, 25, 50, 75, 100}, suffix = "%", default = 50 },
-	{ key = "width",     name = "Rift Width",                values = PA_Steps(2, 10.5, 0.5), suffix = " tiles", default = 6.5 },
-	{ key = "rag",       name = "Rift Raggedness",           values = PA_Steps(0, 8, 0.5), suffix = " tiles", default = 6 },
+	{ key = "strength",  name = "Rift Strength",             values = {40, 50, 60, 65, 70, 80, 85, 89, 95, 100}, default = 60 },
+	{ key = "vary",      name = "Rift Strength Spread",      values = {0, 25, 50, 75, 100}, suffix = "%", default = 100 },
+	{ key = "width",     name = "Rift Width",                values = PA_Steps(2, 10.5, 0.5), suffix = " tiles", default = 10.5 },
+	{ key = "rag",       name = "Rift Raggedness",           values = PA_Steps(0, 8, 0.5), suffix = " tiles", default = 0 },
 	{ key = "grain",     name = "Rift Grain",                values = {1, 2, 3}, labels = {"Coarse", "Medium", "Fine"}, default = 3 },
-	{ key = "wave",      name = "Rift Waviness",             values = PA_Steps(0, 10, 1), suffix = " tiles", default = 6 },
+	{ key = "wave",      name = "Rift Waviness",             values = PA_Steps(0, 10, 1), suffix = " tiles", default = 10 },
 	{ key = "bends",     name = "Rift Bends",                values = {1, 2, 3, 4}, default = 4 },
 	{ key = "cross",     name = "Rift Crossing Point",       values = {1, 2, 3}, labels = {"Middle of the continent", "Near the middle", "Anywhere on the continent"}, default = 2 },
-	{ key = "mid",       name = "Middle-Sea Islands",        values = PA_Steps(0, 8, 1), default = 4 },
-	{ key = "midsize",   name = "Middle-Sea Island Size",    values = {1, 2, 3}, labels = {"Small (4-5 tiles)", "Medium (4-7 tiles)", "Large (5-10 tiles)"}, default = 2 },
-	{ key = "outer",     name = "Outer Islands",             values = PA_Steps(0, 20, 1), default = 10 },
+	{ key = "mid",       name = "Middle-Sea Islands",        values = PA_Steps(0, 8, 1), default = 8 },
+	{ key = "midsize",   name = "Middle-Sea Island Size",    values = {1, 2, 3}, labels = {"Small (4-5 tiles)", "Medium (4-7 tiles)", "Large (5-10 tiles)"}, default = 3 },
+	{ key = "outer",     name = "Outer Islands",             values = PA_Steps(0, 20, 1), default = 4 },
 	{ key = "outersize", name = "Outer Island Size",         values = {1, 2, 3}, labels = {"Small (4-5 tiles)", "Medium (4-6 tiles)", "Large (4-9 tiles)"}, default = 3 },
 	{ key = "connect",   name = "Connect all continents",    values = {1, 2, 3}, labels = {"On", "On, with a canal spot on each bridge", "Off"}, default = 2, show = 1.5 },
 	{ key = "mountains", name = "Mountains",                 values = {1, 2}, labels = {"Like Lekmap Continents", "Like Lekmap Pangaea"}, default = 1, show = 1.7 },
-	{ key = "continents", name = "Continents",               values = {1, 2}, labels = {"At least two", "As the rifts fall"}, default = 2, show = 1.2 },
+	{ key = "continents", name = "Continents",               values = {1, 2}, labels = {"At least two", "As the rifts fall"}, default = 1, show = 1.2 },
 	{ key = "deep",      name = "Deep sea",                  values = {1, 2}, labels = {"On", "Off (Lekmap's coasts)"}, default = 1, show = 1.6 },
 	-- Added after the others, so every earlier option keeps its position (they are read by position).
 	{ key = "crossing",  name = "Crossings",                 values = {1, 2}, labels = {"Land bridges", "Shallow fords"}, default = 2, show = 1.52 },
 	{ key = "crossings", name = "Crossings per Continent",   values = {1, 2, 3}, default = 3, show = 1.54 },
 	{ key = "riftwater", name = "Rift Water",                values = {1, 2}, labels = {"Deep in the middle", "Shallow all through"}, default = 1, show = 1.62 },
 	{ key = "inland",    name = "Inland Seas",               values = {1, 2}, labels = {"As the land leaves them", "Opened to the ocean"}, default = 2, show = 1.64 },
+	{ key = "ring",      name = "Start Spread",              values = {1, 2}, labels = {"Even, two or more neighbours each", "As Lekmap places them"}, default = 1, show = 1.66 },
 }
 -- No island under 4 tiles (operator, 2026-11-21).
 local PA_MID_SIZES = { {4, 5}, {4, 7}, {5, 10} }
@@ -99,8 +102,9 @@ function GetMapScriptInfo()
 		end
 	end
 	if next(pending) then error("Mundi Fusion: Lekmap has no option " .. next(pending)) end
-	info.Name = "Mundi Fusion"
-	info.Description = "Mundi Fusion: Lekmap v6.3's Pangaea, torn by rifts at their own angles and strengths. The sea seeps in along them, high ground survives as necks and peninsulas, shallow fords join the continents, and islands rise in the sea between. Each map is made once."
+	-- "Lekmap" first, so the setup screen sorts it among the Lekmap maps (operator, 2026-11-27).
+	info.Name = "Lekmap Mundi Fusion"
+	info.Description = "Lekmap Mundi Fusion: Lekmap v6.3's Pangaea, torn by rifts at their own angles and strengths. The sea seeps in along them, high ground survives as necks and peninsulas, shallow fords join the continents, and islands rise in the sea between. Each map is made once."
 	for k, opt in ipairs(PA_OPTIONS) do
 		local values = {}
 		for v = 1, #opt.values do values[v] = PA_Label(opt, v) end
@@ -164,9 +168,9 @@ local function PA_Field(grain, W, H)
 	return h
 end
 
--- A number in [0, 1). The game's Map.Rand keeps 16 bits: a range above 65536 never comes back above 65535.
+-- A number in [0, 1). The game keeps Map.Rand's range to 16 bits: Map.Rand(65536) asks for 0 and always gives 0.
 function PA_Rand()
-	return Map.Rand(65536, "Pulled Apart") / 65536
+	return Map.Rand(32768, "Pulled Apart") / 32768
 end
 
 -- Sizes of the landmasses, biggest first.
@@ -192,6 +196,37 @@ local function PA_Landmasses(plotTypes, W, H, wrap)
 	table.sort(sizes, function(a, b) return a > b end)
 	return sizes
 end
+
+function PA_LandmassSizes(plotTypes, W, H, wrap) return PA_Landmasses(plotTypes, W, H, wrap) end
+
+-- How many civs each landmass (sizes, biggest first) gets when civs are shared out as the game's continental method
+-- does: each civ in turn goes to the landmass with the most land per civ it would have, the bigger on a tie.
+function PA_CivShares(sizes, civs)
+	local got = {}
+	for k = 1, #sizes do got[k] = 0 end
+	for c = 1, civs do
+		local best = nil
+		for k = 1, #sizes do
+			if best == nil or sizes[k] / (got[k] + 1) > sizes[best] / (got[best] + 1) then best = k end
+		end
+		if best == nil then break end
+		got[best] = got[best] + 1
+	end
+	return got
+end
+
+-- How many landmasses would hold exactly one civ.
+function PA_LoneLandmasses(sizes, civs)
+	local n = 0
+	for _, g in ipairs(PA_CivShares(sizes, civs)) do if g == 1 then n = n + 1 end end
+	return n
+end
+
+-- The rifts are made again, up to this many times in all, while some landmass would hold a civ alone (operator,
+-- 2026-12-02: "this map should be rerolled because we cannot have a single isolated civ like that"); then the best
+-- try is kept and PA_REMADE_LONE says one is left.
+PA_TEARS = 6
+PA_REMADE_LONE = false
 
 -- At least two continents. Where the rifts leave one landmass holding most of the land, the land they cut deepest
 -- (the necks of high ground they left standing) sinks too, a few tiles at a time, until the biggest landmass holds
@@ -236,6 +271,7 @@ PA_DEPTH = nil  -- how deep the rifts cut each tile, 0..1, once the land is torn
 function PA_PullApart(plotTypes)
 	PA_METHOD = nil
 	PA_DEPTH = nil
+	PA_SPREAD = false
 	PA_CONNECT = false
 	PA_CANAL = false
 	PA_DEEP = false
@@ -245,6 +281,22 @@ function PA_PullApart(plotTypes)
 	PA_OPEN_SEAS = false
 	PA_CARVED = {}
 	local S = PA_Settings()
+	-- Every setting, as the setup screen chose it, so a map can be matched against the generator.
+	local said = {}
+	for _, opt in ipairs(PA_OPTIONS) do
+		for v = 1, #opt.values do
+			if opt.values[v] == S[opt.key] then said[#said + 1] = opt.name .. " " .. PA_Label(opt, v) end
+		end
+	end
+	local lekmap = { ["TXT_KEY_MAP_OPTION_SEA_LEVEL"] = "Sea Level", ["TXT_KEY_MAP_OPTION_WORLD_AGE"] = "World Age",
+		["Land Size X"] = "Land Size X", ["Land Size Y"] = "Land Size Y" }
+	for k, o in ipairs(PA_LekmapGetMapScriptInfo().CustomOptions) do
+		local choice = Map.GetCustomOption(k)
+		if lekmap[o.Name] and o.Values and o.Values[choice] then
+			said[#said + 1] = lekmap[o.Name] .. " " .. tostring(o.Values[choice]):gsub("TXT_KEY_MAP_OPTION_", "")
+		end
+	end
+	print("Mundi Fusion settings: " .. table.concat(said, "; "))
 	if S.on ~= 1 then
 		print("Mundi Fusion: off; plain Lekmap Pangaea")
 		return
@@ -280,62 +332,96 @@ function PA_PullApart(plotTypes)
 	local cenX = (math.atan2(sumS, sumC) / (2 * math.pi) * W) % W
 	local cenY = sumY / #land
 
-	-- The rifts: wavy lines through the middle, each at its own angle, width and strength.
-	local cross = PA_CROSS_SHARE[S.cross]
-	local rifts = {}
-	for r = 1, S.rifts do
-		local ang = math.pi / 2 + (PA_Rand() - 0.5) * S.spread * math.pi / 180
-		rifts[r] = {
-			px = cenX + (PA_Rand() - 0.5) * W * cross,
-			py = (cenY + (PA_Rand() - 0.5) * H * cross) * RY,
-			dx = math.cos(ang), dy = math.sin(ang),
-			S = (S.strength / 100 * 1.25) * ((r == 1) and 1 or (1 - (S.vary / 100) * PA_Rand())),
-			R = S.width * ((r == 1) and 1 or (0.75 + 0.25 * PA_Rand())),
-			p1 = PA_Rand() * 2 * math.pi, p2 = PA_Rand() * 2 * math.pi,
-		}
+	-- The rifts, made again while a landmass would hold a civ alone; each try starts from the land as Lekmap made it.
+	local before, tectBefore = {}, nil
+	for i = 1, W * H do before[i] = plotTypes[i] end
+	if BETA_TECTONIC_LANDS ~= nil then tectBefore = {} for k, v in pairs(BETA_TECTONIC_LANDS) do tectBefore[k] = v end end
+	local civs = PA_CivCount()
+	local function restore(types, tect)
+		for i = 1, W * H do plotTypes[i] = types[i] end
+		if tect ~= nil then for k, v in pairs(tect) do BETA_TECTONIC_LANDS[k] = v end end
 	end
-	local cyc, LEN = S.bends * 0.5, H * RY
-	local function waveAt(rf, along)
-		return S.wave * (0.8 * math.sin(2 * math.pi * cyc * along / LEN + rf.p1) + 0.2 * math.sin(2 * math.pi * cyc * 2.3 * along / LEN + rf.p2))
-	end
+	local function tear()
+		-- The rifts: wavy lines through the middle, each at its own angle, width and strength.
+		local cross = PA_CROSS_SHARE[S.cross]
+		local rifts = {}
+		for r = 1, S.rifts do
+			local ang = math.pi / 2 + (PA_Rand() - 0.5) * S.spread * math.pi / 180
+			rifts[r] = {
+				px = cenX + (PA_Rand() - 0.5) * W * cross,
+				py = (cenY + (PA_Rand() - 0.5) * H * cross) * RY,
+				dx = math.cos(ang), dy = math.sin(ang),
+				S = (S.strength / 100 * 1.25) * ((r == 1) and 1 or (1 - (S.vary / 100) * PA_Rand())),
+				R = S.width * ((r == 1) and 1 or (0.75 + 0.25 * PA_Rand())),
+				p1 = PA_Rand() * 2 * math.pi, p2 = PA_Rand() * 2 * math.pi,
+			}
+		end
+		local cyc, LEN = S.bends * 0.5, H * RY
+		local function waveAt(rf, along)
+			return S.wave * (0.8 * math.sin(2 * math.pi * cyc * along / LEN + rf.p1) + 0.2 * math.sin(2 * math.pi * cyc * 2.3 * along / LEN + rf.p2))
+		end
 
-	-- How deep the rifts cut at each tile: 0 untouched, 1 open sea.
-	local ragX, ragY = PA_Field(3, W, H), PA_Field(3, W, H)
-	local T = {}
-	for y = 0, H - 1 do
-		for x = 0, W - 1 do
-			local i = y * W + x + 1
-			local qx = hx(x, y) + (ragX[i] - 0.5) * 2 * S.rag
-			local qy = y * RY + (ragY[i] - 0.5) * 2 * S.rag
-			local keep = 1
-			for _, rf in ipairs(rifts) do
-				local ox, oy = wrapDX(qx - rf.px), qy - rf.py
-				local along = ox * rf.dx + oy * rf.dy
-				local across = -ox * rf.dy + oy * rf.dx
-				local dist = math.abs(across - waveAt(rf, along))
-				if dist < rf.R then keep = keep * (1 - math.min(1, rf.S * (1 - dist / rf.R) ^ 1.3)) end
+		-- How deep the rifts cut at each tile: 0 untouched, 1 open sea.
+		local ragX, ragY = PA_Field(3, W, H), PA_Field(3, W, H)
+		local T = {}
+		for y = 0, H - 1 do
+			for x = 0, W - 1 do
+				local i = y * W + x + 1
+				local qx = hx(x, y) + (ragX[i] - 0.5) * 2 * S.rag
+				local qy = y * RY + (ragY[i] - 0.5) * 2 * S.rag
+				local keep = 1
+				for _, rf in ipairs(rifts) do
+					local ox, oy = wrapDX(qx - rf.px), qy - rf.py
+					local along = ox * rf.dx + oy * rf.dy
+					local across = -ox * rf.dy + oy * rf.dx
+					local dist = math.abs(across - waveAt(rf, along))
+					if dist < rf.R then keep = keep * (1 - math.min(1, rf.S * (1 - dist / rf.R) ^ 1.3)) end
+				end
+				T[i] = 1 - keep
 			end
-			T[i] = 1 - keep
 		end
-	end
 
-	-- Land sinks where the rift cuts deeper than the ground is high; high ground stays as necks.
-	local ground = PA_Field(PA_FRACTAL_GRAIN[S.grain], W, H)
-	table.sort(land, function(a, b) return ground[a] < ground[b] end)
-	local carved = 0
-	for rank, i in ipairs(land) do
-		local u = (#land > 1) and ((rank - 1) / (#land - 1)) or 1
-		if u <= T[i] then
-			plotTypes[i] = OCEAN
-			if BETA_TECTONIC_LANDS ~= nil and BETA_TECTONIC_LANDS[i] ~= nil and BETA_TECTONIC_LANDS[i] > 0 then BETA_TECTONIC_LANDS[i] = 0 end
-			carved = carved + 1
+		-- Land sinks where the rift cuts deeper than the ground is high; high ground stays as necks.
+		local ground = PA_Field(PA_FRACTAL_GRAIN[S.grain], W, H)
+		table.sort(land, function(a, b) return ground[a] < ground[b] end)
+		local carved = 0
+		for rank, i in ipairs(land) do
+			local u = (#land > 1) and ((rank - 1) / (#land - 1)) or 1
+			if u <= T[i] then
+				plotTypes[i] = OCEAN
+				if BETA_TECTONIC_LANDS ~= nil and BETA_TECTONIC_LANDS[i] ~= nil and BETA_TECTONIC_LANDS[i] > 0 then BETA_TECTONIC_LANDS[i] = 0 end
+				carved = carved + 1
+			end
 		end
+		local splitNote = ""
+		if S.continents == 1 then
+			local sunk, split = PA_TwoContinents(plotTypes, T, W, H, wrap, PA_CivCount())
+			carved = carved + sunk
+			if sunk > 0 then splitNote = split and ("; " .. sunk .. " more sank to leave two continents") or ("; WARNING " .. sunk .. " more sank and still one continent") end
+		end
+		return T, carved, splitNote
 	end
-	local splitNote = ""
-	if S.continents == 1 then
-		local sunk, split = PA_TwoContinents(plotTypes, T, W, H, wrap, PA_CivCount())
-		carved = carved + sunk
-		if sunk > 0 then splitNote = split and ("; " .. sunk .. " more sank to leave two continents") or ("; WARNING " .. sunk .. " more sank and still one continent") end
+	local best, tries = nil, 0
+	PA_REMADE_LONE = false
+	for try = 1, PA_TEARS do
+		if try > 1 then restore(before, tectBefore) end
+		tries = try
+		local T, carved, splitNote = tear()
+		local lone = PA_LoneLandmasses(PA_Landmasses(plotTypes, W, H, wrap), civs)
+		if best == nil or lone < best.lone then
+			local types, tect = {}, nil
+			for i = 1, W * H do types[i] = plotTypes[i] end
+			if BETA_TECTONIC_LANDS ~= nil then tect = {} for k, v in pairs(BETA_TECTONIC_LANDS) do tect[k] = v end end
+			best = { lone = lone, types = types, tect = tect, T = T, carved = carved, splitNote = splitNote, try = try }
+		end
+		if lone == 0 then break end
+	end
+	if best.try ~= tries then restore(best.types, best.tect) end
+	local T, carved, splitNote = best.T, best.carved, best.splitNote
+	if tries > 1 then
+		PA_REMADE_LONE = (best.lone > 0)
+		splitNote = splitNote .. "; rifts made " .. tries .. " times, a landmass would have held one civ alone" ..
+			(PA_REMADE_LONE and ("; WARNING " .. best.lone .. " still would, kept try " .. best.try) or ("; kept try " .. best.try))
 	end
 	-- The rifts' seas: land the rifts sank (Rift Water: Shallow keeps it shallow).
 	for _, i in ipairs(land) do
@@ -408,6 +494,7 @@ function PA_PullApart(plotTypes)
 	for _, n in ipairs(sizes) do total = total + n end
 	PA_METHOD = 2
 	PA_DEPTH = T
+	PA_SPREAD = (S.ring == 1)
 	PA_CONNECT = (S.connect ~= 3)
 	PA_CANAL = (S.connect == 2)
 	PA_DEEP = (S.deep == 1)
@@ -1309,15 +1396,19 @@ local function PA_XY(i)
 end
 
 -- Tiles between two plots on the hex grid (odd rows sit half a tile east), around the wrap.
-function PA_HexDistance(x1, y1, x2, y2)
-	local W = Map.GetGridSize()
+function PA_HexDistanceOn(W, wrap, x1, y1, x2, y2)
 	local function q(x, y) return x - (y - y % 2) / 2 end
 	local best = math.huge
-	for _, shift in ipairs(Map:IsWrapX() and { -W, 0, W } or { 0 }) do
+	for _, shift in ipairs(wrap and { -W, 0, W } or { 0 }) do
 		local dq, dr = q(x1 + shift, y1) - q(x2, y2), y1 - y2
 		best = math.min(best, math.max(math.abs(dq), math.abs(dr), math.abs(dq + dr)))
 	end
 	return best
+end
+
+function PA_HexDistance(x1, y1, x2, y2)
+	local W = Map.GetGridSize()
+	return PA_HexDistanceOn(W, Map:IsWrapX(), x1, y1, x2, y2)
 end
 
 function PA_Land3(i)
@@ -1398,6 +1489,290 @@ function PA_PickStart(iBest, scoreBest, region, iWestX, iSouthY, iWidth, iHeight
 	return pick
 end
 
+-- Start spread (operator, 2026-12-02: "everyone has basically 2 walkable neighbors, whether its land or these bridges";
+-- "doesnt have to be next door, use the map uniformly. but still dont want to see one civ being surrounded and isolated
+-- just by city states on a chunk of land"; "2 or more... depends on game size"). Lekmap shares the land into regions by
+-- fertility, so a region along an edge or out on a chunk of land leaves its civ far from the others, and two regions can
+-- put their civs side by side. After Lekmap picks a start in each region, starts are moved, among the spots each may
+-- take, so the civs cover the joined land evenly and each civ's K nearest civs (PA_SpreadNeighbours) are about the
+-- same walk away, over land and fords: none much nearer than the spacing, none much farther.
+PA_SPREAD = false
+local PA_FAR = 999
+
+-- Steps from plot src to every plot reachable over walkable(i); a plot it cannot reach is absent.
+function PA_WalkFrom(src, W, H, wrap, walkable)
+	local d, queue, head = { [src] = 0 }, { src }, 1
+	while head <= #queue do
+		local c = queue[head]
+		head = head + 1
+		for _, j in ipairs(PA_Neighbours(c, W, H, wrap)) do
+			if d[j] == nil and walkable(j) then d[j] = d[c] + 1; queue[#queue + 1] = j end
+		end
+	end
+	return d
+end
+
+-- How many civs each civ should have about the spacing away: 2, or 3 from 8 civs on.
+function PA_SpreadNeighbours(N)
+	return math.min(N - 1, (N >= 8) and 3 or 2)
+end
+
+-- Hex distance between plots i and j (the map's x read as a circle when it wraps).
+local function PA_HexIJ(W, wrap, i, j)
+	local x1 = (i - 1) % W
+	local y1 = (i - 1 - x1) / W
+	local x2 = (j - 1) % W
+	local y2 = (j - 1 - x2) / W
+	local q1, q2, dr = x1 - (y1 - y1 % 2) / 2, x2 - (y2 - y2 % 2) / 2, y2 - y1
+	local function d(dq) return math.max(math.abs(dq), math.abs(dr), math.abs(dq + dr)) end
+	local best = d(q2 - q1)
+	if wrap then best = math.min(best, d(q2 - q1 + W), d(q2 - q1 - W)) end
+	return best
+end
+
+-- The land tiles the cover is measured on: all of them, or every n-th on a big map, so a spread stays quick.
+local function PA_CoverSample(land)
+	local step = math.max(1, math.floor(#land / 1200))
+	local t = {}
+	for k = 1, #land, step do t[#t + 1] = land[k] end
+	return t
+end
+
+-- Walks from plot p to each tile of sample, over walkable(i); a tile it cannot reach counts as PA_FAR.
+local function PA_WalksTo(p, sample, W, H, wrap, walkable)
+	local d, t = PA_WalkFrom(p, W, H, wrap, walkable), {}
+	for s = 1, #sample do t[s] = d[sample[s]] or PA_FAR end
+	return t
+end
+
+-- How evenly the starts cover the land: the mean squared walk from a land tile to its nearest start, over the land
+-- each civ would have on an even share. Lower is more even.
+function PA_SpreadCover(W, H, wrap, walkable, land, starts)
+	local sample, n, sum = PA_CoverSample(land), 0, 0
+	local walks = {}
+	for k, i in pairs(starts) do n = n + 1; walks[k] = PA_WalksTo(i, sample, W, H, wrap, walkable) end
+	for s = 1, #sample do
+		local best = PA_FAR
+		for _, w in pairs(walks) do best = math.min(best, w[s]) end
+		sum = sum + best * best
+	end
+	return sum / math.max(1, #sample) / math.max(1, #land / n)
+end
+
+-- starts: civ -> plot; candidates: civ -> the plots that civ may start on; gap: the fewest tiles between two starts;
+-- land: the plots the civs should cover; landmass(i), when given: which landmass plot i is on without the fords.
+-- Each pass moves each civ in turn to the spot that best lowers the cost:
+-- the cover (by walk), plus, for each civ, how far its nearest civ by walk falls under 0.75 of the spacing, how far its K-th
+-- nearest goes over 1.35 of it, and how far the mean of its K nearest strays from it (the spacing: the median of
+-- those means), plus a lot for each civ with no other civ on its own landmass (operator, 2026-12-02: "we cannot have a
+-- single isolated civ like that"), plus a little for each tile a start moves from Lekmap's pick. Returns { starts, moved, spacing,
+-- nearest (civ -> its K nearest walks), cover, coverBefore }, or nil under 3 civs.
+function PA_SpreadCore(W, H, wrap, walkable, starts, candidates, gap, land, landmass)
+	local keys = {}
+	for k in pairs(starts) do keys[#keys + 1] = k end
+	table.sort(keys)
+	local N = #keys
+	if N < 3 then return nil end
+	local K = PA_SpreadNeighbours(N)
+	local sample = PA_CoverSample(land)
+	local share = math.max(1, #land / N)
+	local pos, D = {}, {}
+	for _, k in ipairs(keys) do pos[k] = starts[k]; D[k] = PA_WalkFrom(pos[k], W, H, wrap, walkable) end
+	local walksTo = {}
+	local function walks(p)
+		if walksTo[p] == nil then walksTo[p] = PA_WalksTo(p, sample, W, H, wrap, walkable) end
+		return walksTo[p]
+	end
+	-- The cost with civ k at plot p (k nil: as they stand); other: the cover's nearest distances without civ k.
+	local function cost(k, p, other)
+		local at = {}
+		for _, c in ipairs(keys) do at[c] = (c == k) and p or pos[c] end
+		local function walk(a, b)
+			if a == k then return D[b][at[a]] or PA_FAR end
+			return D[a][at[b]] or PA_FAR
+		end
+		local near, means = {}, {}
+		for _, a in ipairs(keys) do
+			local w = {}
+			for _, b in ipairs(keys) do if b ~= a then w[#w + 1] = walk(a, b) end end
+			table.sort(w)
+			local m = 0
+			for j = 1, K do m = m + w[j] end
+			near[a] = w
+			means[#means + 1] = m / K
+		end
+		local sorted = {}
+		for j, m in ipairs(means) do sorted[j] = m end
+		table.sort(sorted)
+		local T = math.max(1, sorted[math.floor((N + 1) / 2)])
+		local J = 0
+		for j, a in ipairs(keys) do
+			local close = math.max(0, 0.75 - near[a][1] / T)
+			local far = math.max(0, near[a][K] / T - 1.35)
+			J = J + 4 * close * close + 4 * far * far + 0.5 * ((means[j] - T) / T) ^ 2
+			if landmass ~= nil then
+				local own, alone = landmass(at[a]), true
+				for _, b in ipairs(keys) do if b ~= a and landmass(at[b]) == own then alone = false; break end end
+				if alone then J = J + 6 end
+			end
+		end
+		local sum = 0
+		if other ~= nil then
+			local h = walks(p)
+			for s = 1, #sample do local d = math.min(other[s], h[s]); sum = sum + d * d end
+		else
+			for s = 1, #sample do
+				local best = math.huge
+				for _, c in ipairs(keys) do best = math.min(best, walks(pos[c])[s]) end
+				sum = sum + best * best
+			end
+		end
+		return J + sum / math.max(1, #sample) / share, T, near
+	end
+	local function clear(k, p)
+		for _, o in ipairs(keys) do
+			if o ~= k and PA_HexIJ(W, wrap, p, pos[o]) < gap then return false end
+		end
+		return true
+	end
+	local function away(k, p, T) return 0.02 * PA_HexIJ(W, wrap, starts[k], p) / T end
+	local function settle(from)
+		for _, k in ipairs(keys) do pos[k] = from[k]; D[k] = PA_WalkFrom(pos[k], W, H, wrap, walkable) end
+	end
+	local function tried(k, visit)
+		local list = candidates[k] or {}
+		local step = math.max(1, math.floor(#list / 200))
+		for c = 1, #list, step do
+			local p = list[c]
+			if p ~= pos[k] and walkable(p) and clear(k, p) then visit(p) end
+		end
+	end
+	-- Each pass moves each civ in turn to the spot that best lowers the whole cost. Returns the cost with the moves.
+	local function descend()
+		local J, T = cost(nil)
+		for pass = 1, 12 do
+			local changed = false
+			for _, k in ipairs(keys) do
+				local other = {}
+				for s = 1, #sample do
+					local best = math.huge
+					for _, c in ipairs(keys) do if c ~= k then best = math.min(best, walks(pos[c])[s]) end end
+					other[s] = best
+				end
+				local best, bestJ = nil, J + away(k, pos[k], T) - 0.01
+				tried(k, function(p)
+					local j = cost(k, p, other) + away(k, p, T)
+					if j < bestJ then best, bestJ = p, j end
+				end)
+				if best ~= nil then
+					pos[k] = best
+					D[k] = PA_WalkFrom(best, W, H, wrap, walkable)
+					J, T = cost(nil)
+					changed = true
+				end
+			end
+			if not changed then break end
+		end
+		for _, k in ipairs(keys) do J = J + away(k, pos[k], T) end
+		return J
+	end
+	-- Even cover alone, as Lloyd's method: each civ in turn moves to the spot, among those it may take, with the least
+	-- squared walk to the land nearest to it. A civ moving one at a time cannot leave a crowd for empty land that only
+	-- a second civ would make fair; from an even cover, the descent can.
+	local function lloyd()
+		for round = 1, 8 do
+			local changed = false
+			for _, k in ipairs(keys) do
+				local mine = {}
+				for s = 1, #sample do
+					local best = PA_FAR
+					for _, c in ipairs(keys) do if c ~= k then best = math.min(best, walks(pos[c])[s]) end end
+					if walks(pos[k])[s] <= best then mine[#mine + 1] = s end
+				end
+				local function spread(p) local w, t = walks(p), 0 for _, s in ipairs(mine) do t = t + w[s] * w[s] end return t end
+				local best, bestV = nil, 0.98 * spread(pos[k])
+				tried(k, function(p) local v = spread(p) if v < bestV then best, bestV = p, v end end)
+				if best ~= nil then pos[k] = best; changed = true end
+			end
+			if not changed then break end
+		end
+		for _, k in ipairs(keys) do D[k] = PA_WalkFrom(pos[k], W, H, wrap, walkable) end
+	end
+	local coverBefore = PA_SpreadCover(W, H, wrap, walkable, land, starts)
+	settle(starts)
+	local fromLekmap = descend()
+	local kept = {}
+	for _, k in ipairs(keys) do kept[k] = pos[k] end
+	settle(starts)
+	lloyd()
+	local fromEven = descend()
+	if fromEven >= fromLekmap - 0.05 then settle(kept) end
+	local _, spacing, near = cost(nil)
+	local nearest = {}
+	for _, k in ipairs(keys) do
+		local t = {}
+		for j = 1, K do t[j] = near[k][j] end
+		nearest[k] = t
+	end
+	local moved = 0
+	for _, k in ipairs(keys) do if pos[k] ~= starts[k] then moved = moved + 1 end end
+	return { starts = pos, moved = moved, spacing = spacing, nearest = nearest,
+		cover = PA_SpreadCover(W, H, wrap, walkable, land, pos), coverBefore = coverBefore }
+end
+
+-- In the game, after Lekmap has picked every start: the spots a civ may move to are on the joined land, with the
+-- start rules' land around them, on the same kind of coast as Lekmap's pick, and scored by Lekmap at 85% or more of
+-- its pick. Lekmap's score fails any spot its start spacing marks, and by now every start has marked its
+-- surroundings, so the marks are cleared before the spots are scored (the spread's own gap keeps starts apart), then
+-- marked again from the new starts for the city-states and resources.
+function PA_SpreadStarts(asp)
+	local W, H = Map.GetGridSize()
+	local wrap = Map:IsWrapX()
+	local function plotOf(i) local x = (i - 1) % W return Map.GetPlot(x, (i - 1 - x) / W) end
+	local function walkable(i)
+		local plot = plotOf(i)
+		if PA_IsLand(plot) then return PA_OnJoinedLand(i) end
+		return PA_FORD[i] == true and PA_IsShallows(plot)
+	end
+	local starts, candidates, score, land = {}, {}, {}, {}
+	for r, sp in ipairs(asp.startingPlots) do starts[r] = sp[2] * W + sp[1] + 1 end
+	if #starts < 3 then return end
+	for k = 1, W * H do
+		if asp.distanceData then asp.distanceData[k] = 0 end
+		if asp.playerCollisionData then asp.playerCollisionData[k] = false end
+		if asp.playerCoastalCollisionData then asp.playerCoastalCollisionData[k] = false end
+		if asp.cityStateData then asp.cityStateData[k] = 0 end
+	end
+	for j = 1, W * H do if PA_IsLand(plotOf(j)) and PA_OnJoinedLand(j) then land[#land + 1] = j end end
+	local counts = {}
+	for r, i in ipairs(starts) do
+		local coastal = plotOf(i):IsCoastalLand()
+		local floor = 0.85 * (asp.startingPlots[r][3] or 0)
+		local list, s = {}, {}
+		for j = 1, W * H do
+			local plot = plotOf(j)
+			if j ~= i and PA_IsLand(plot) and PA_OnJoinedLand(j) and plot:IsCoastalLand() == coastal and PA_Land3(j) >= PA_START_MIN_LAND then
+				local value, ok = asp:EvaluateCandidatePlot(j, asp.regionTypes and asp.regionTypes[r])
+				if ok and value >= floor then list[#list + 1] = j; s[j] = value end
+			end
+		end
+		candidates[r], score[r] = list, s
+		counts[r] = #list
+	end
+	local function landmass(i) return plotOf(i):GetArea() end
+	local res = PA_SpreadCore(W, H, wrap, walkable, starts, candidates, PA_START_GAP or 0, land, landmass)
+	for r, i in ipairs(res.starts) do
+		local x = (i - 1) % W
+		local y = (i - 1 - x) / W
+		if i ~= starts[r] then asp.startingPlots[r] = { x, y, score[r][i] } end
+		asp:PlaceImpactAndRipples(x, y)
+	end
+	local near = {}
+	for r = 1, #res.starts do near[#near + 1] = r .. ": " .. table.concat(res.nearest[r], " ") end
+	print(string.format("Mundi Fusion start spread: each civ's nearest civs by walk %s (spacing %d); cover %.2f, was %.2f; %d of %d starts moved; spots each region could take %s",
+		table.concat(near, ", "), math.floor(res.spacing + 0.5), res.cover, res.coverBefore, res.moved, #res.starts, table.concat(counts, " ")))
+end
+
 -- With Connect all continents, a civ starts only on the biggest walkable landmass: the one the bridges joined.
 PA_WALK, PA_WALK_MAIN = nil, nil
 function PA_OnJoinedLand(i)
@@ -1462,6 +1837,13 @@ function AssignStartingPlots:GenerateRegions(args)
 	if PA_METHOD ~= nil then args.method = PA_METHOD end
 	local result = PA_LekmapGenerateRegions(self, args)
 	PA_SetStartRules(self.regionData)
+	return result
+end
+
+local PA_LekmapChooseLocations = AssignStartingPlots.ChooseLocations
+function AssignStartingPlots:ChooseLocations(args)
+	local result = PA_LekmapChooseLocations(self, args)
+	if PA_SPREAD then PA_SpreadStarts(self) end
 	return result
 end
 
@@ -1570,11 +1952,55 @@ function PA_LayFords()
 	print("Mundi Fusion: fords: " .. laid .. " tiles of shallows laid" .. ((left > 0) and ("; WARNING " .. left .. " ford tiles were no longer open water") or ""))
 end
 
+-- Holes in the shallows (operator, 2026-12-02: "theres gaps"): the open water tiles with four shallows beside them, or
+-- hemmed in by shallows and land (at least two shallows, five of their six neighbours shallows or land). isWater(i),
+-- isShallow(i) and isLand(i) say what each plot is; a shallows plot is water too.
+function PA_ShallowHoles(W, H, wrap, isWater, isShallow, isLand)
+	local holes = {}
+	for i = 1, W * H do
+		if isWater(i) and not isShallow(i) then
+			local shallow, closed = 0, 0
+			for _, j in ipairs(PA_Neighbours(i, W, H, wrap)) do
+				if isShallow(j) then shallow = shallow + 1; closed = closed + 1 elseif isLand(j) then closed = closed + 1 end
+			end
+			if shallow >= 4 or (shallow >= 2 and closed >= 5) then holes[#holes + 1] = i end
+		end
+	end
+	return holes
+end
+
+-- In the game, after every shallows tile is laid (Lekmap's own and the fords): fills the holes, two passes.
+function PA_FillShallowHoles()
+	local W, H = Map.GetGridSize()
+	local wrap = Map:IsWrapX()
+	local function plotOf(i) local x = (i - 1) % W return Map.GetPlot(x, (i - 1 - x) / W) end
+	local function isWater(i) local p = plotOf(i) return p:IsWater() and not p:IsLake() end
+	local function isShallow(i) return plotOf(i):GetFeatureType() == FeatureTypes.FEATURE_SHALLOWS end
+	local function isLand(i) return not plotOf(i):IsWater() end
+	local filled = 0
+	for pass = 1, 2 do
+		local holes = PA_ShallowHoles(W, H, wrap, isWater, isShallow, isLand)
+		for _, i in ipairs(holes) do
+			local plot = plotOf(i)
+			if plot:GetFeatureType() == FeatureTypes.NO_FEATURE then
+				if plot:GetTerrainType() ~= GameDefines.SHALLOW_WATER_TERRAIN then plot:SetTerrainType(GameDefines.SHALLOW_WATER_TERRAIN, false, false) end
+				plot:SetFeatureType(FeatureTypes.FEATURE_SHALLOWS)
+				PA_FORD[i] = true
+				filled = filled + 1
+			end
+		end
+		if #holes == 0 then break end
+	end
+	print("Mundi Fusion: shallows: " .. filled .. " holes filled")
+end
+
 local PA_LekmapAddFeatures = AddFeatures
 function AddFeatures()
 	if PA_LekmapAddFeatures ~= nil then PA_LekmapAddFeatures() end
 	local ok, err = pcall(PA_LayFords)
 	if not ok then print("Mundi Fusion: WARNING could not lay the fords: " .. tostring(err)) end
+	local filled, why = pcall(PA_FillShallowHoles)
+	if not filled then print("Mundi Fusion: WARNING could not fill the holes in the shallows: " .. tostring(why)) end
 end
 
 local PA_LekmapGenerateMap = GenerateMap
