@@ -478,6 +478,30 @@ check(Controls.LeaderCard:IsHidden() and not Controls.Window:IsHidden(), "Escape
 Game.SecondLeader = nil
 GameInfo.Civilization_UnitClassOverrides, GameInfo.Improvements = realUnitOverrides, realImprovements
 
+-- two uniques of one name are one icon: LEKMOD's Netherlands has a Polder for land and one for water, same name, same icon
+local function polderIcons(stack)
+	local n = 0
+	for _, ch in ipairs(stack._children) do
+		if ch.name == "CardUniqueInstance" and (ch.inst.Root._tip or ""):find("Polder") then n = n + 1 end
+	end
+	return n
+end
+GameInfo.Improvements = Table({ { Type = "IMPROVEMENT_POLDER", CivilizationType = "CIV_INDIA", Description = "Polder", PortraitIndex = 0, IconAtlas = "T" },
+	{ Type = "IMPROVEMENT_WATER_POLDER", CivilizationType = "CIV_INDIA", Description = "Polder", PortraitIndex = 0, IconAtlas = "T" },
+	{ Type = "IMPROVEMENT_POLDER", CivilizationType = "CIV_ENGLAND", Description = "Polder", PortraitIndex = 0, IconAtlas = "T" },
+	{ Type = "IMPROVEMENT_WATER_POLDER", CivilizationType = "CIV_ENGLAND", Description = "Polder", PortraitIndex = 0, IconAtlas = "T" } })
+Game.SecondLeader = function(id)
+	if id ~= 1 then return nil end
+	return { Civ = "CIV_ENGLAND", Leader = "LEADER_ELIZABETH", Traits = {}, Units = {}, Buildings = {},
+		Improvements = { { Type = "IMPROVEMENT_POLDER", Merged = false }, { Type = "IMPROVEMENT_WATER_POLDER", Merged = false } } }
+end
+OpenLeaderCard(1)
+check(polderIcons(Controls.CardStack._children[1].inst.Uniques) == 1, "a civilization's two Polders, land and water, are one icon")
+check(polderIcons(Controls.CardStack._children[2].inst.Uniques) == 1, "a second's two Polders are one icon")
+handlers.input(KeyEvents.KeyDown, Keys.VK_ESCAPE, 0)
+Game.SecondLeader = nil
+GameInfo.Improvements = realImprovements
+
 -- ===== city-states: every one met, from the MCP plugin; its ally may speak, the rest are greyed and read-only =====
 Players[23] = player("Kabul", "Kabul", 23, true, 1)
 CITYSTATES = { { Player = 22, Name = "Valletta", Speakable = true }, { Player = 23, Name = "Kabul", Speakable = false } }

@@ -200,6 +200,17 @@ local function Uniques(civType)
 	return out;
 end
 
+-- A list of uniques with one entry per kind and name: LEKMOD's Netherlands has two Polders, land and water, one name
+-- and one icon.
+local function OnePerName(list)
+	local out, seen = {}, {};
+	for _, u in ipairs(list) do
+		local key = u.Kind .. "|" .. tostring(u.Info.Description);
+		if not seen[key] then seen[key] = true; table.insert(out, u); end
+	end
+	return out;
+end
+
 -- Each civilization a player is: its own, then its second when the option merged one. Every ability and unique carries
 -- Merged (false: the second's, left out: for an ability, only when the game does not have it), and for a second's
 -- ability LeftOut: what of it stays out (a slot the first's fills, its bans), in words.
@@ -209,7 +220,7 @@ function LeaderParts(playerID)
 	local civ = GameInfo.Civilizations[p:GetCivilizationType()];
 	local leader = GameInfo.Leaders[p:GetLeaderType()];
 	if civ == nil or leader == nil then return {}; end
-	local own = { Civ = civ, Leader = leader, Abilities = {}, Uniques = Uniques(civ.Type) };
+	local own = { Civ = civ, Leader = leader, Abilities = {}, Uniques = OnePerName(Uniques(civ.Type)) };
 	for row in GameInfo.Leader_Traits{ LeaderType = leader.Type } do
 		local t = GameInfo.Traits[row.TraitType];
 		if t then table.insert(own.Abilities, { Info = t, Merged = true }); end
@@ -241,6 +252,7 @@ function LeaderParts(playerID)
 				table.insert(second.Uniques, { Kind = "improvement", Info = imp, Merged = false, Why = "a unique improvement stays with its own civilization." });
 			end
 		end
+		second.Uniques = OnePerName(second.Uniques);
 		if second.Civ and second.Leader then table.insert(parts, second); end
 	end
 	return parts;
