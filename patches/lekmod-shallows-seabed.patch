@@ -1,0 +1,70 @@
+diff --git a/LEKMOD_DLL/CvGameCoreDLL_Expansion2/CvDllPlot.cpp b/LEKMOD_DLL/CvGameCoreDLL_Expansion2/CvDllPlot.cpp
+index 02b277f0..0a711ed5 100644
+--- a/LEKMOD_DLL/CvGameCoreDLL_Expansion2/CvDllPlot.cpp
++++ b/LEKMOD_DLL/CvGameCoreDLL_Expansion2/CvDllPlot.cpp
+@@ -255,7 +255,52 @@ TerrainTypes CvDllPlot::GetTerrainType() const
+ //------------------------------------------------------------------------------
+ FeatureTypes CvDllPlot::GetFeatureType() const
+ {
++#if defined(LEKMOD_SHALLOWS_SEABED)
++	// The game draws a seabed for a fixed list of tile kinds only. Where the terrain library holds the shallows' sand
++	// shelves, filed as one-tile reef pieces, the graphics engine is told that a shallows tile is a reef, and that the
++	// Great Barrier Reef is atolls so that it does not get the shelves too. Gameplay reads the plot itself.
++	//
++	// The shelves are the library's last pieces, each named MF_Shallows_<shelf>_<continent>, so the last piece's name
++	// tells whether they are there. A piece's record is 1388 bytes and its name starts 1002 bytes in.
++	static int s_iSeabed = -1;
++	if (s_iSeabed < 0)
++	{
++		static const char szMark[] = "MF_Shallows_";
++		const size_t uiMark = sizeof(szMark) - 1;
++		char szPath[MAX_PATH];
++		char szName[sizeof(szMark)];
++		FILE* pFile = NULL;
++		const DWORD dwLength = GetModuleFileNameA(NULL, szPath, MAX_PATH);
++		char* pSlash = (dwLength > 0 && dwLength < MAX_PATH) ? strrchr(szPath, '\\') : NULL;
++		if (pSlash != NULL)
++			*pSlash = 0;
++		s_iSeabed = pSlash != NULL
++			&& strcat_s(szPath, "\\Resource\\Common\\TerrainPiecesLibrary.fxsb") == 0
++			&& fopen_s(&pFile, szPath, "rb") == 0 && pFile != NULL
++			&& fseek(pFile, 1002 - 1388, SEEK_END) == 0
++			&& fread(szName, 1, uiMark, pFile) == uiMark
++			&& memcmp(szName, szMark, uiMark) == 0;
++		if (pFile != NULL)
++			fclose(pFile);
++	}
++
++	const FeatureTypes eFeature = m_pPlot->getFeatureType();
++	if (s_iSeabed == 0 || eFeature == NO_FEATURE)
++		return eFeature;
++	const CvFeatureInfo* pkFeature = GC.getFeatureInfo(eFeature);
++	const char* szType = pkFeature ? pkFeature->GetType() : NULL;
++	const char* szShown = NULL;
++	if (szType != NULL && strcmp(szType, "FEATURE_SHALLOWS") == 0)
++		szShown = "FEATURE_REEF";
++	else if (szType != NULL && strcmp(szType, "FEATURE_REEF") == 0)
++		szShown = "FEATURE_ATOLL";
++	if (szShown == NULL)
++		return eFeature;
++	const int iShown = GC.getInfoTypeForString(szShown, true);
++	return iShown >= 0 ? (FeatureTypes)iShown : eFeature;
++#else
+ 	return m_pPlot->getFeatureType();
++#endif
+ }
+ //------------------------------------------------------------------------------
+ ResourceTypes CvDllPlot::GetResourceType(TeamTypes eTeam) const
+diff --git a/LEKMOD_DLL/CvGameCoreDLL_Expansion2/_Defines.h b/LEKMOD_DLL/CvGameCoreDLL_Expansion2/_Defines.h
+index ab62ffe3..f15e86a0 100644
+--- a/LEKMOD_DLL/CvGameCoreDLL_Expansion2/_Defines.h
++++ b/LEKMOD_DLL/CvGameCoreDLL_Expansion2/_Defines.h
+@@ -1223,6 +1223,8 @@ romania and brazil traits are double counted
+ #define LEKMOD_WATER_WALK_IMPROVEMENT_RULES
+ /// Expose all Features DB rows on Lua FeatureTypes (FEATURE_SHALLOWS, ATOLL, NWs, etc.) instead of the hardcoded vanilla set
+ #define LEKMOD_LUA_FEATURETYPES_FROM_DB
++/// Draw FEATURE_SHALLOWS as seabed under the game's own water where the terrain library holds the shallows' pieces
++#define LEKMOD_SHALLOWS_SEABED
+ // Change the Yield from Cities depending on thier CvArea. 
+ #define LEKMOD_AREA_BASED_CITY_YIELD
+ // Grant building yields based on nearby terrain: either per matching tile in a radius, or a flat bonus once a terrain count threshold is met in a radius

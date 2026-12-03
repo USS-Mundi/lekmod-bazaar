@@ -70,6 +70,13 @@ and `C:\lek\out\cg\ColorGrade.dll`. Both ship inside LEKMOD for Bazaar. Under a 
 **3c. `maps/mundi-fusion/build.sh`** — builds the Mundi Fusion map script from the LEKMOD clone's Lekmap v6.3 into
 `build/mundi-fusion/MundiFusion.lua` and runs its tests. It ships inside LEKMOD for Bazaar too.
 
+**The shallows' seabed.** LEKMOD for Bazaar draws LEKMOD's shallows as seabed under the game's own water. The game
+core does it (`patches/lekmod-shallows-seabed.patch`), and only once the game's terrain library holds the shallows'
+pieces: `maps/mundi-fusion/seabed/terrain_library.py add IN OUT` writes them into a copy of
+`Resource/Common/TerrainPiecesLibrary.fxsb` (keep the original; `strip` takes them out again). That file is the game's
+own, so no build or install script here touches it. Without the pieces the shallows are open water with their icon on
+the strategic view.
+
 **4. `generator/stage.py`** — lays out `build/stage/MODS/LEKMOD for Bazaar (v 1)` (with Second Leader and Time of Day) and
 `build/stage/MODS/MCP Server for LEKMOD (v 1)`, each with its DLL, its files and
 a modinfo written here, and writes `build/stage/install.sh` and the release

@@ -13,6 +13,8 @@
 --   AssignStartingPlots:PlaceResourcesAndCityStates  accepts the first map, so each map is made once
 --   AssignStartingPlots:ExaminePlotForNaturalWondersEligibility  no natural wonder on a bridge
 --   AddFeatures                                 lays the shallows on the fords (Crossings: Shallow fords)
+--                                               and opens the shallows where a river ends
+--   ZonePinches                                 opens them again once Lekmap has laid its own shallows
 --   GenerateMap                                 checks the bridges and writes the map to the log
 -- Lekmap remakes a map until its balance checks pass, up to 300 times; those checks
 -- expect one landmass, so here the first map is kept and a map takes one pass.
@@ -1994,6 +1996,135 @@ function PA_FillShallowHoles()
 	print("Mundi Fusion: shallows: " .. filled .. " holes filled")
 end
 
+-- River mouths. The game cuts a river's mouth into the water tile the river ends at, down to the coast's own floor;
+-- on a shelf of shallows that shows as a flat teal wedge with straight sides. So a shallows tile a river ends at goes
+-- back to open water, as a river scours a channel through a bar.
+
+-- Whether a river runs on the edge between two plots side by side. A plot is "west of" a river on its east edge,
+-- "north-west of" one on its south-east edge and "north-east of" one on its south-west edge; wOf(x, y), nwOf(x, y)
+-- and neOf(x, y) say so for a plot. Rows with odd y sit half a tile east.
+function PA_RiverBetween(ax, ay, bx, by, W, wrap, wOf, nwOf, neOf)
+	local dx, dy = bx - ax, by - ay
+	if wrap then
+		if dx > 1 then dx = dx - W elseif dx < -1 then dx = dx + W end
+	end
+	if dy == 0 then
+		if dx == 1 then return wOf(ax, ay) end
+		if dx == -1 then return wOf(bx, by) end
+		return false
+	end
+	if dy ~= 1 and dy ~= -1 then return false end
+	local east = dx - ((ay % 2 == 1) and 0 or -1)     -- 0 for the western of the two plots in that row, 1 for the eastern
+	if east ~= 0 and east ~= 1 then return false end
+	if dy == 1 then
+		if east == 1 then return neOf(bx, by) end      -- b is north-east of a
+		return nwOf(bx, by)                            -- b is north-west of a
+	end
+	if east == 1 then return nwOf(ax, ay) end          -- b is south-east of a
+	return neOf(ax, ay)                                -- b is south-west of a
+end
+
+-- The shallows tiles a river ends at: those with two land plots beside them that are side by side with a river
+-- between them. isShallow(i) and isLand(i) say what a plot is; riverBetween(a, b) whether a river runs between two.
+function PA_RiverMouths(W, H, wrap, isShallow, isLand, riverBetween)
+	local mouths = {}
+	for i = 1, W * H do
+		if isShallow(i) then
+			local land = {}
+			for _, j in ipairs(PA_Neighbours(i, W, H, wrap)) do if isLand(j) then land[#land + 1] = j end end
+			local found = false
+			for _, a in ipairs(land) do
+				for _, b in ipairs(PA_Neighbours(a, W, H, wrap)) do
+					if not found and b > a and isLand(b) and riverBetween(a, b) then
+						for _, c in ipairs(land) do if c == b then found = true end end
+					end
+				end
+			end
+			if found then mouths[#mouths + 1] = i end
+		end
+	end
+	return mouths
+end
+
+PA_MOUTH_DETOUR = 6    -- how many steps round a river's mouth still count as the same crossing
+
+-- Which mouths go back to open water, and which tiles become shallows in their place. A mouth opens where every
+-- walkable plot beside it still reaches the others within PA_MOUTH_DETOUR steps without it; failing that, where one
+-- open tile beside it (mayShallow(i)) made shallows does the same; failing that it stays. walkable(i) says where a
+-- land unit can stand now. Returns the mouths opened and the tiles added.
+function PA_MouthPlan(mouths, W, H, wrap, walkable, mayShallow)
+	local gone, extra = {}, {}
+	local function walks(i) return extra[i] == true or (walkable(i) and not gone[i]) end
+	local function whole(m)
+		local beside = {}
+		for _, j in ipairs(PA_Neighbours(m, W, H, wrap)) do if walks(j) then beside[#beside + 1] = j end end
+		if #beside <= 1 then return true end
+		local steps, queue, head = { [beside[1]] = 0 }, { beside[1] }, 1
+		while head <= #queue do
+			local c = queue[head]; head = head + 1
+			if steps[c] < PA_MOUTH_DETOUR then
+				for _, j in ipairs(PA_Neighbours(c, W, H, wrap)) do
+					if steps[j] == nil and j ~= m and walks(j) then steps[j] = steps[c] + 1; queue[#queue + 1] = j end
+				end
+			end
+		end
+		for _, j in ipairs(beside) do if steps[j] == nil then return false end end
+		return true
+	end
+	local isMouth = {}
+	for _, m in ipairs(mouths) do isMouth[m] = true end
+	local opened, added = {}, {}
+	for _, m in ipairs(mouths) do
+		gone[m] = true
+		local ok = whole(m)
+		if not ok then
+			for _, r in ipairs(PA_Neighbours(m, W, H, wrap)) do
+				if not ok and not isMouth[r] and not walks(r) and mayShallow(r) then
+					extra[r] = true
+					if whole(m) then ok = true; added[#added + 1] = r else extra[r] = nil end
+				end
+			end
+		end
+		if ok then opened[#opened + 1] = m else gone[m] = nil end
+	end
+	return opened, added
+end
+
+-- In the game, after the fords are laid and the holes filled (so no hole is filled back in).
+function PA_OpenRiverMouths()
+	local W, H = Map.GetGridSize()
+	local wrap = Map:IsWrapX()
+	local function plotOf(i) local x = (i - 1) % W return Map.GetPlot(x, (i - 1 - x) / W) end
+	local function isShallow(i) local p = plotOf(i) return p:IsWater() and p:GetFeatureType() == FeatureTypes.FEATURE_SHALLOWS end
+	local function wOf(x, y) return Map.GetPlot(x, y):IsWOfRiver() end
+	local function nwOf(x, y) return Map.GetPlot(x, y):IsNWOfRiver() end
+	local function neOf(x, y) return Map.GetPlot(x, y):IsNEOfRiver() end
+	local function riverBetween(a, b)
+		local ax, bx = (a - 1) % W, (b - 1) % W
+		return PA_RiverBetween(ax, (a - 1 - ax) / W, bx, (b - 1 - bx) / W, W, wrap, wOf, nwOf, neOf)
+	end
+	local mouths = PA_RiverMouths(W, H, wrap, isShallow, function(i) return not plotOf(i):IsWater() end, riverBetween)
+	local function walkable(i) return PA_IsLand(plotOf(i)) or isShallow(i) end
+	local function mayShallow(i)
+		local p = plotOf(i)
+		return p:IsWater() and not p:IsLake() and p:GetFeatureType() == FeatureTypes.NO_FEATURE and (p.GetResourceType == nil or p:GetResourceType(-1) == -1)
+	end
+	local opened, added = PA_MouthPlan(mouths, W, H, wrap, walkable, mayShallow)
+	for _, i in ipairs(added) do
+		local plot = plotOf(i)
+		if plot:GetTerrainType() ~= GameDefines.SHALLOW_WATER_TERRAIN then plot:SetTerrainType(GameDefines.SHALLOW_WATER_TERRAIN, false, false) end
+		plot:SetFeatureType(FeatureTypes.FEATURE_SHALLOWS)
+		if BETA_TECTONIC_LANDS ~= nil and BETA_TECTONIC_LANDS[i] ~= nil and BETA_TECTONIC_LANDS[i] > 0 then BETA_TECTONIC_LANDS[i] = 0 end
+		PA_FORD[i] = true
+	end
+	for _, i in ipairs(opened) do
+		plotOf(i):SetFeatureType(FeatureTypes.NO_FEATURE)
+		PA_FORD[i] = nil
+	end
+	print("Mundi Fusion: river mouths: " .. #mouths .. " shallows tiles a river ends at; " .. #opened .. " opened to the river, " ..
+		#added .. " fords moved one tile over, " .. (#mouths - #opened) .. " left as they were")
+end
+
 local PA_LekmapAddFeatures = AddFeatures
 function AddFeatures()
 	if PA_LekmapAddFeatures ~= nil then PA_LekmapAddFeatures() end
@@ -2001,6 +2132,17 @@ function AddFeatures()
 	if not ok then print("Mundi Fusion: WARNING could not lay the fords: " .. tostring(err)) end
 	local filled, why = pcall(PA_FillShallowHoles)
 	if not filled then print("Mundi Fusion: WARNING could not fill the holes in the shallows: " .. tostring(why)) end
+	local opened, what = pcall(PA_OpenRiverMouths)
+	if not opened then print("Mundi Fusion: WARNING could not open the river mouths: " .. tostring(what)) end
+end
+
+-- Lekmap lays its own shallows here, after the features and just before the starts are placed: the river mouths are
+-- opened again once it has, since a tile that was not shallows when the features were made could not be one.
+local PA_LekmapZonePinches = ZonePinches
+function ZonePinches()
+	if PA_LekmapZonePinches ~= nil then PA_LekmapZonePinches() end
+	local opened, what = pcall(PA_OpenRiverMouths)
+	if not opened then print("Mundi Fusion: WARNING could not open the river mouths: " .. tostring(what)) end
 end
 
 local PA_LekmapGenerateMap = GenerateMap

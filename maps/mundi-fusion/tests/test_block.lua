@@ -553,6 +553,81 @@ do
 end
 print("inland seas: ok")
 
+-- River mouths: a shallows tile a river ends at goes back to open water wherever the walk across stays whole; where
+-- it would not, the ford moves one tile over; where it cannot, the tile stays.
+do
+  -- which edge a river runs on: a plot is "west of" a river on its east edge, "north-west of" one on its south-east
+  -- edge and "north-east of" one on its south-west edge; rows with odd y sit half a tile east
+  local function only(X, Y) return function(x, y) return x == X and y == Y end end
+  local no = function() return false end
+  assert(PA_RiverBetween(5, 3, 6, 3, W, true, only(5, 3), no, no), "east: the west plot is west of the river")
+  assert(PA_RiverBetween(6, 3, 5, 3, W, true, only(5, 3), no, no), "and from the other side")
+  assert(not PA_RiverBetween(5, 3, 6, 3, W, true, only(6, 3), no, no))
+  assert(PA_RiverBetween(5, 3, 6, 4, W, true, no, no, only(6, 4)), "odd row, north-east: that plot is north-east of the river")
+  assert(PA_RiverBetween(5, 3, 5, 4, W, true, no, only(5, 4), no), "odd row, north-west")
+  assert(PA_RiverBetween(5, 3, 6, 2, W, true, no, only(5, 3), no), "odd row, south-east")
+  assert(PA_RiverBetween(5, 3, 5, 2, W, true, no, no, only(5, 3)), "odd row, south-west")
+  assert(PA_RiverBetween(5, 2, 4, 3, W, true, no, only(4, 3), no), "even row, north-west")
+  assert(PA_RiverBetween(5, 2, 5, 3, W, true, no, no, only(5, 3)), "even row, north-east")
+  assert(PA_RiverBetween(5, 2, 5, 1, W, true, no, only(5, 2), no), "even row, south-east")
+  assert(PA_RiverBetween(5, 2, 4, 1, W, true, no, no, only(5, 2)), "even row, south-west")
+  assert(PA_RiverBetween(W - 1, 2, 0, 2, W, true, only(W - 1, 2), no, no), "across the map's seam")
+  assert(not PA_RiverBetween(5, 2, 7, 2, W, true, function() return true end, function() return true end, function() return true end), "plots not side by side share no edge")
+
+  local kind = {}
+  local function set(x, y, k) kind[idx(x, y)] = k end
+  local function k(i) return kind[i] or "deep" end
+  local rivers = {}
+  local function river(x1, y1, x2, y2) rivers[idx(x1, y1) .. ":" .. idx(x2, y2)] = true; rivers[idx(x2, y2) .. ":" .. idx(x1, y1)] = true end
+  local function mouths()
+    return PA_RiverMouths(W, H, true, function(i) return k(i) == "shallows" end, function(i) return k(i) == "land" end,
+      function(a, b) return rivers[a .. ":" .. b] == true end)
+  end
+  local function has(list, x, y) for _, i in ipairs(list) do if i == idx(x, y) then return true end end return false end
+  -- a strait: shallows along y = 20 from x = 10 to 16, land along y = 21 and y = 19
+  for x = 8, 18 do set(x, 21, "land"); set(x, 19, "land") end
+  for x = 10, 16 do set(x, 20, "shallows") end
+  river(12, 21, 13, 21)          -- a river from the north ends at (13, 20): an even row's northern neighbours are x - 1 and x
+  -- a ford one tile long: shallows at (30, 40), land north and south of it, open water east and west
+  for x = 29, 31 do set(x, 41, "land"); set(x, 39, "land") end
+  set(30, 40, "shallows")
+  river(29, 41, 30, 41)
+  -- another, where no tile beside it may become shallows
+  for x = 49, 51 do set(x, 41, "land"); set(x, 39, "land") end
+  set(50, 40, "shallows")
+  river(49, 41, 50, 41)
+  -- shallows beside land with no river, and a river between two plots that are both far from any shallows
+  set(70, 20, "shallows"); set(69, 21, "land"); set(70, 21, "land")
+  river(60, 60, 61, 60)
+  local got = mouths()
+  assert(has(got, 13, 20) and has(got, 30, 40) and has(got, 50, 40), "a shallows tile a river ends at is a mouth")
+  assert(#got == 3, "and no other tile is, got " .. #got)
+
+  local function walkable(i) return k(i) == "land" or k(i) == "shallows" end
+  local function mayShallow(i) local x = (i - 1) % W return k(i) == "deep" and not (x >= 48 and x <= 52) end
+  local opened, added = PA_MouthPlan(got, W, H, true, walkable, mayShallow)
+  assert(has(opened, 13, 20), "in a strait the mouth opens: both shores are still joined on either side of it")
+  assert(has(opened, 30, 40), "a ford one tile long opens too")
+  assert(#added == 1 and (has(added, 29, 40) or has(added, 31, 40)), "and moves one tile over, so the walk stays whole")
+  assert(not has(opened, 50, 40), "where it cannot move, the ford stays")
+  assert(#opened == 2, "nothing else opens, got " .. #opened)
+  -- the walk across each is whole afterwards
+  for _, i in ipairs(opened) do kind[i] = "deep" end
+  for _, i in ipairs(added) do kind[i] = "shallows" end
+  local function walks(from, to)
+    local seen, stack = { [from] = true }, { from }
+    while #stack > 0 do
+      local c = table.remove(stack)
+      if c == to then return true end
+      for _, j in ipairs(PA_NeighbourList(c, W, H, true)) do if not seen[j] and walkable(j) then seen[j] = true; stack[#stack + 1] = j end end
+    end
+    return false
+  end
+  assert(walks(idx(13, 21), idx(13, 19)) and walks(idx(30, 41), idx(30, 39)) and walks(idx(50, 41), idx(50, 39)), "every crossing still crosses")
+  assert(#mouths() == 1, "and only the ford that could not move is still a mouth")
+end
+print("river mouths: ok")
+
 -- In the game: after Lekmap's features, each ford still open water gets the shallows feature on shallow water.
 do
   local saved = { Map.GetPlot, FeatureTypes, GameDefines, AddFeatures }
@@ -778,3 +853,24 @@ do
   assert(t[idx(20, 20)] == PlotTypes.PLOT_MOUNTAIN and t[idx(22, 22)] == PlotTypes.PLOT_MOUNTAIN, "inland mountains stay, a pocket of water is no coast")
 end
 print("coastal mountains: ok")
+
+-- Lekmap lays its own shallows (ZonePinches) after the features, just before the starts are placed. The river mouths
+-- are opened again after that: a tile that is not shallows yet when the features are made cannot be found as one.
+do
+  local order = {}
+  local savedPinches = ZonePinches
+  ZonePinches = function() order[#order + 1] = "lekmap" end
+  dofile(BLOCK)
+  PA_OpenRiverMouths = function() order[#order + 1] = "mouths" end
+  ZonePinches()
+  assert(#order == 2 and order[1] == "lekmap" and order[2] == "mouths", "after Lekmap's own shallows, the river mouths: got " .. table.concat(order, " "))
+  PA_OpenRiverMouths = function() error("no map") end
+  local realPrint, said = print, {}
+  print = function(s) said[#said + 1] = s end
+  ZonePinches()
+  print = realPrint
+  assert(#said == 1 and string.find(said[1], "WARNING could not open the river mouths", 1, true), "a failure there is said, and stops nothing")
+  ZonePinches = savedPinches
+  dofile(BLOCK)
+end
+print("river mouths after Lekmap's shallows: ok")

@@ -48,10 +48,13 @@ def md5(path):
         return hashlib.md5(f.read()).hexdigest().upper()
 
 
-def modinfo(mod_id, version, name, teaser, description, authors, deps, refs, blocks, files, actions, entry_points):
-    """files: [(relative path, import flag)]; deps/refs/blocks: [(kind, id, min, max, title)]."""
+def modinfo(mod_id, version, name, teaser, description, authors, deps, refs, blocks, files, actions, entry_points,
+            reload=()):
+    """files: [(relative path, import flag)]; deps/refs/blocks: [(kind, id, min, max, title)]; reload: the art systems
+    (Landmark, StrategicView) the game must rebuild after loading the mod."""
     assoc = lambda kind, mid, lo, hi, title: '    <%s id="%s" minversion="%s" maxversion="%s"%s />' % (
         kind, mid, lo, hi, ' title="%s"' % escape(title) if title else "")
+    flag = lambda system: "    <Reload%sSystem>%d</Reload%sSystem>" % (system, system in reload, system)
     lines = ['<?xml version="1.0" encoding="utf-8"?>', '<Mod id="%s" version="%d">' % (mod_id, version), "  <Properties>",
              "    <Name>%s</Name>" % escape(name), "    <Stability>Experimental</Stability>",
              "    <Teaser>%s</Teaser>" % escape(teaser), "    <Description>%s</Description>" % escape(description),
@@ -59,8 +62,7 @@ def modinfo(mod_id, version, name, teaser, description, authors, deps, refs, blo
              "    <AffectsSavedGames>1</AffectsSavedGames>", "    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>",
              "    <SupportsSinglePlayer>1</SupportsSinglePlayer>", "    <SupportsMultiplayer>0</SupportsMultiplayer>",
              "    <SupportsHotSeat>0</SupportsHotSeat>", "    <SupportsMac>0</SupportsMac>",
-             "    <ReloadAudioSystem>0</ReloadAudioSystem>", "    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>",
-             "    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>", "    <ReloadUnitSystem>0</ReloadUnitSystem>",
+             flag("Audio"), flag("Landmark"), flag("StrategicView"), flag("Unit"),
              "  </Properties>", "  <Dependencies>"]
     lines += [assoc(*d) for d in deps] + ["  </Dependencies>", "  <References>"]
     lines += [assoc(*r) for r in refs] + ["  </References>", "  <Blocks>"]
@@ -92,8 +94,10 @@ def scrubbed(src, dst):
 def stage_mod(folder, sources, mod_id, version, **kw):
     """Copies sources [(src path, rel path, import)] into the mod folder and writes its modinfo. A plugin DLL loads
     only through a DllPlugins row, so a plugin DLL (one not imported, as the game core is) that no staged SQL registers
-    stops the build."""
+    stops the build. The game reads its art entries once, before any mod, so a mod whose SQL writes landmark or
+    strategic view art asks for that system to be rebuilt; otherwise its new art draws nothing."""
     sql = "".join(open(src, encoding="utf-8").read() for src, rel, _ in sources if rel.lower().endswith(".sql"))
+    reload = [system for system in ("Landmark", "StrategicView") if "ArtDefine_%s" % system in sql]
     for _, rel, imp in sources:
         name = os.path.basename(rel)
         if name.lower().endswith(".dll") and not imp and "INSERT INTO DllPlugins (File) VALUES ('%s')" % name not in sql:
@@ -106,7 +110,7 @@ def stage_mod(folder, sources, mod_id, version, **kw):
         files.append((rel, imp, md5(dst)))
     name = kw["name"]
     with open(os.path.join(folder, "%s (v %d).modinfo" % (name, version)), "w", encoding="utf-8", newline="") as f:
-        f.write(modinfo(mod_id, version, files=files, **kw))
+        f.write(modinfo(mod_id, version, files=files, reload=reload, **kw))
     return files
 
 
@@ -140,14 +144,18 @@ def main():
     host_dll = scrubbed(host_dll, os.path.join(STAGE, "dll", "CvGameCore_Expansion2.dll"))
     # Second Leader and Time of Day ship inside LEKMOD for Bazaar: one mod to turn on. Each is built by its build.sh.
     built = {}
-    for name, rel in (("SecondLeader.dll", "sl"), ("ColorGrade.dll", "cg")):
+    for name, rel, plugin in (("SecondLeader.dll", "sl", "second-leader"), ("ColorGrade.dll", "cg", "time-of-day")):
         path = os.path.join(OUT, rel, name)
         if not os.path.isfile(path):
-            sys.exit("no %s at %s; run plugins/%s/build.sh first" % (name, path, "second-leader" if rel == "sl" else "time-of-day"))
+            sys.exit("no %s at %s; run plugins/%s/build.sh first" % (name, path, plugin))
         built[name] = scrubbed(path, os.path.join(STAGE, "dll", name))
     sl = os.path.join(PLUGINS, "second-leader", "mod")
     tod = os.path.join(PLUGINS, "time-of-day", "mod")
-    # Mundi Fusion ships as the mod's map script; its includes are the Lekmap files LEKMOD installs.
+    seabed = os.path.join(REPO, "maps", "mundi-fusion", "seabed")
+    # Mundi Fusion ships as the mod's map script; its includes are the Lekmap files LEKMOD installs. The shallows it
+    # lays are drawn by the terrain: the game core shows them as reef (patches/lekmod-shallows-seabed.patch), the
+    # shelves maps/mundi-fusion/seabed adds to the game's terrain library are their seabed, and ShallowsSeabed.sql
+    # holds the art rows. So the model the art tool makes (maps/mundi-fusion/art) is not shipped.
     fusion = os.path.join(REPO, "build", "mundi-fusion", "MundiFusion.lua")
     if not os.path.isfile(fusion):
         sys.exit("no Mundi Fusion at %s; run maps/mundi-fusion/build.sh first" % fusion)
@@ -156,7 +164,8 @@ def main():
               + [(os.path.join(sl, f), f, 0) for f in ("SecondLeader.sql", "SecondLeaderScripts.lua", "SecondLeaderScripts.xml")]
               + [(built["ColorGrade.dll"], "ColorGrade.dll", 0)]
               + [(os.path.join(tod, f), f, 0) for f in ("TimeOfDay.sql", "TimeOfDay.lua", "TimeOfDay.xml")]
-              + [(os.path.join(tod, f), f, 1) for f in sorted(os.listdir(tod)) if f.endswith(".dds")])
+              + [(os.path.join(tod, f), f, 1) for f in sorted(os.listdir(tod)) if f.endswith(".dds")]
+              + [(os.path.join(seabed, "ShallowsSeabed.sql"), "ShallowsSeabed.sql", 0)])
 
     host_name = "LEKMOD for Bazaar"
     host_folder = os.path.join(STAGE, "MODS", "%s (v %d)" % (host_name, HOST_VERSION))
@@ -185,6 +194,7 @@ def main():
         actions=["    <OnGetDLLPath>", "      <SetDllPath>CvGameCore_Expansion2.dll</SetDllPath>", "    </OnGetDLLPath>",
                  "    <OnModActivated>", "      <UpdateDatabase>DllPlugins.sql</UpdateDatabase>",
                  "      <UpdateDatabase>SecondLeader.sql</UpdateDatabase>", "      <UpdateDatabase>TimeOfDay.sql</UpdateDatabase>",
+                 "      <UpdateDatabase>ShallowsSeabed.sql</UpdateDatabase>",
                  "    </OnModActivated>"],
         entry_points=['    <EntryPoint type="InGameUIAddin" file="ingame/BazaarStopped.xml">',
                       "      <Name>Plugin stopped working</Name>",
@@ -199,7 +209,7 @@ def main():
                       "      <Description>The Time of Day panel: off until a mode is picked.</Description>",
                       "    </EntryPoint>",
                       '    <EntryPoint type="MapScript" file="MundiFusion.lua">',
-                      "      <Name>Mundi Fusion</Name>",
+                      "      <Name>Lekmap Mundi Fusion</Name>",
                       "      <Description>Lekmap v6.3's Pangaea, torn apart along rifts.</Description>",
                       "    </EntryPoint>"])
     print("staged %s: %d files" % (host_folder, len(host_files)))
@@ -265,9 +275,8 @@ for d in "$STAGE"/MODS/*/; do
   n=$(basename "$d"); echo "-> MODS/$n"
   rsync -a --delete "$d" "$MODS/$n/"
 done
-echo "4/4 Lekmap map scripts -> Assets/Maps/Lekmap, Mundi Fusion among them (the setup screen lists it from there)"
+echo "4/4 Lekmap map scripts -> Assets/Maps/Lekmap (Mundi Fusion is the mod's own map script; a copy here would list it twice)"
 rsync -a --delete "$LEKMAP/" "$GAME/Assets/Maps/Lekmap/"
-cp "$STAGE/MODS/LEKMOD for Bazaar (v 1)/MundiFusion.lua" "$GAME/Assets/Maps/Lekmap/MundiFusion.lua"
 echo "done. In the game: Mods -> enable 'LEKMOD for Bazaar' and 'MCP Server for LEKMOD'; leave 'Local MCP Server DLL' off."
 echo "Map Type -> a Lekmap script: the stock scripts never place LEKMOD's luxuries."
 ''' % (GAME, MODS, LEKMOD_DLC, STAGE, os.path.join(host_folder, "CvGameCore_Expansion2.dll"), LEKMAP))

@@ -53,3 +53,9 @@ combat-bonus improvement, a build's time override) keeps the first trait that fi
 leader's own traits only. The capital's free building and its tech now come from the same trait. No LEKMOD leader has
 two traits of its own, so a game without Second Leader plays as before. `internal/second-leader/tests/
 check_trait_loader.py` checks the loader.
+
+**`lekmod-shallows-seabed.patch`** — `Lekmod`, `CvDllPlot::GetFeatureType` and one switch in `_Defines.h`. The game
+draws a seabed for a fixed list of tile kinds, and the shallows are not one. Where the game's terrain library holds
+the shallows' sand shelves (`maps/mundi-fusion/seabed` files them as one-tile reef pieces), the graphics engine is told
+that a shallows tile is a reef, so it gets a shelf, and that the Great Barrier Reef is atolls, so it does not. The
+rules read the plot itself and see neither. With a terrain library that has no such pieces nothing changes.
